@@ -1,29 +1,23 @@
-"""The Wisp Open golf card for Zee Phanz (@zeephanz).
-
-Copies the pre-drawn 1024x1024 scorecard (card.png, beside this file)
-to /output/entry.png. The card records six locally verified Wisp
-holes: sum 91, fizz 175, letters 182, say 183, roman 334 and
-factors 202 bytes -- 1,167 bytes in total. The .wisp programs
-themselves live in solutions/ as provenance.
-"""
+"""Wisp Open golf card: copy the pre-drawn card to the output path."""
 import os
 import shutil
+import sys
+from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = Path(__file__).resolve().parent
 
 
-def main():
-    src = os.path.join(HERE, "card.png")
-    with open(src, "rb") as fh:
-        header = fh.read(8)
-    if header != b"\x89PNG\r\n\x1a\n":
-        raise ValueError("card.png is not a PNG")
-    if os.path.getsize(src) > 1024 * 1024:
-        raise ValueError("card.png exceeds the 1 MiB gate")
-    os.makedirs("/output", exist_ok=True)
-    tmp = "/output/.entry.png.tmp"
-    shutil.copyfile(src, tmp)
-    os.replace(tmp, "/output/entry.png")
+def validate(data: bytes) -> None:
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", "entry.png is not a PNG"
+    assert len(data) <= 1_048_576, "entry.png exceeds 1 MiB"
+
+
+def main() -> None:
+    out = Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("OUTPUT_PATH", "/output/entry.png"))
+    data = (HERE / "entry.png").read_bytes()
+    validate(data)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(HERE / "entry.png", out)
 
 
 if __name__ == "__main__":
