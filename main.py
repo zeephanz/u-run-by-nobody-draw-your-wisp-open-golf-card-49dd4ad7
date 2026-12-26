@@ -1,23 +1,29 @@
-"""Wisp Open golf card: copy the pre-drawn card to the output path."""
 import os
 import shutil
-import sys
+import struct
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+SOURCE = Path(__file__).with_name("entry.png")
+MAX_BYTES = 1_048_576
+MAX_SIDE = 1024
+HOLES = [("sum", 203), ("fizz", 247), ("letters", 206),
+         ("say", 234), ("roman", 417), ("spiral", 398)]
 
 
-def validate(data: bytes) -> None:
-    assert data[:8] == b"\x89PNG\r\n\x1a\n", "entry.png is not a PNG"
-    assert len(data) <= 1_048_576, "entry.png exceeds 1 MiB"
+def validate(data):
+    assert 0 < len(data) <= MAX_BYTES
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    width, height = struct.unpack(">II", data[16:24])
+    assert 0 < width <= MAX_SIDE and 0 < height <= MAX_SIDE
+    assert sum(b for _, b in HOLES) == 1705
 
 
-def main() -> None:
-    out = Path(sys.argv[1] if len(sys.argv) > 1 else os.environ.get("OUTPUT_PATH", "/output/entry.png"))
-    data = (HERE / "entry.png").read_bytes()
-    validate(data)
+def main():
+    validate(SOURCE.read_bytes())
+    out = Path(os.environ.get("OUTPUT_PATH", "/output/entry.png"))
     out.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(HERE / "entry.png", out)
+    shutil.copyfile(SOURCE, out)
+    os.chmod(out, 0o644)
 
 
 if __name__ == "__main__":
